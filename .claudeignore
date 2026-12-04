@@ -1,0 +1,12 @@
+﻿build/
+JUCE/
+.git/
+.vs/
+.vscode/
+*.vst3/
+*.exe
+*.dll
+*.lib
+*.obj
+*.pdb
+__pycache__/

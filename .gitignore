@@ -1,0 +1,30 @@
+﻿# Build & CMake
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+
+# Binarios y artefactos MSVC / VST3
+*.vst3/
+*.exe
+*.dll
+*.lib
+*.exp
+*.obj
+*.pdb
+*.ilk
+
+# IDEs y Sistema
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+Thumbs.db
+
+# Python & Claude Code local
+__pycache__/
+*.pyc
+.claude/settings.local.json
+
+*.log
