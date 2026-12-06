@@ -83,13 +83,55 @@ void LevelAnalyzerAudioProcessor::changeProgramName(int index, const juce::Strin
     juce::ignoreUnused(index, newName);
 }
 
-void LevelAnalyzerAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
+void LevelAnalyzerAudioProcessor::prepareToPlay(double inSampleRate, int samplesPerBlock)
 {
-    juce::ignoreUnused(sampleRate, samplesPerBlock);
+    juce::ignoreUnused(samplesPerBlock);
+    sampleRate = inSampleRate;
+
+    // Reset all level readouts when the audio thread starts or restarts.
+    leftPeak.store(0.0f, std::memory_order_relaxed);
+    rightPeak.store(0.0f, std::memory_order_relaxed);
+    leftRms.store(0.0f, std::memory_order_relaxed);
+    rightRms.store(0.0f, std::memory_order_relaxed);
 }
 
 void LevelAnalyzerAudioProcessor::releaseResources()
 {
+    // Reset all level readouts when the audio thread stops.
+    leftPeak.store(0.0f, std::memory_order_relaxed);
+    rightPeak.store(0.0f, std::memory_order_relaxed);
+    leftRms.store(0.0f, std::memory_order_relaxed);
+    rightRms.store(0.0f, std::memory_order_relaxed);
+}
+
+bool LevelAnalyzerAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
+{
+    const auto& input = layouts.getMainInputChannelSet();
+    const auto& output = layouts.getMainOutputChannelSet();
+
+    // Accept only symmetric mono or stereo input/output layouts.
+    return (input == juce::AudioChannelSet::mono() && output == juce::AudioChannelSet::mono())
+        || (input == juce::AudioChannelSet::stereo() && output == juce::AudioChannelSet::stereo());
+}
+
+float LevelAnalyzerAudioProcessor::getLeftPeak() const noexcept
+{
+    return leftPeak.load(std::memory_order_relaxed);
+}
+
+float LevelAnalyzerAudioProcessor::getRightPeak() const noexcept
+{
+    return rightPeak.load(std::memory_order_relaxed);
+}
+
+float LevelAnalyzerAudioProcessor::getLeftRms() const noexcept
+{
+    return leftRms.load(std::memory_order_relaxed);
+}
+
+float LevelAnalyzerAudioProcessor::getRightRms() const noexcept
+{
+    return rightRms.load(std::memory_order_relaxed);
 }
 
 bool LevelAnalyzerAudioProcessor::hasEditor() const
@@ -139,24 +181,59 @@ void LevelAnalyzerAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     juce::ScopedNoDenormals noDenormals;
     juce::ignoreUnused(midiMessages);
 
+    const int numSamples = buffer.getNumSamples();
     const auto totalNumInputChannels = getTotalNumInputChannels();
     const auto totalNumOutputChannels = getTotalNumOutputChannels();
 
     // Silence any output channels without a corresponding input channel.
     for (auto channel = totalNumInputChannels; channel < totalNumOutputChannels; ++channel)
-        buffer.clear(channel, 0, buffer.getNumSamples());
+        buffer.clear(channel, 0, numSamples);
 
-    // Pass-through: input already lives in the output buffer. Iterate strictly
-    // up to buffer.getNumSamples() — never assume a fixed block size. No heap
-    // allocations, no locks, no I/O inside this callback.
-    for (auto channel = 0; channel < juce::jmin(totalNumInputChannels, totalNumOutputChannels); ++channel)
+    // Guard against empty blocks or missing input: report silence and exit
+    // before touching any buffer pointer.
+    if (numSamples <= 0 || totalNumInputChannels <= 0)
     {
-        if (channel >= totalNumInputChannels)
-            break;
-
-        auto* channelData = buffer.getWritePointer(channel);
-
-        for (auto sample = 0; sample < buffer.getNumSamples(); ++sample)
-            channelData[sample] = channelData[sample];
+        leftPeak.store(0.0f, std::memory_order_relaxed);
+        rightPeak.store(0.0f, std::memory_order_relaxed);
+        leftRms.store(0.0f, std::memory_order_relaxed);
+        rightRms.store(0.0f, std::memory_order_relaxed);
+        return;
     }
+
+    // Linear Peak (std::abs) and RMS (sqrt of mean square) for channel 0.
+    // Iterate strictly up to buffer.getNumSamples() — never assume a fixed
+    // block size (FL Studio 24 variable buffer). Read-only access: no write
+    // pointers, no heap allocations, no locks, no I/O in this callback.
+    const float* const leftData = buffer.getReadPointer(0);
+    float leftPeakValue = 0.0f;
+    float leftRmsSum = 0.0f;
+
+    for (int i = 0; i < numSamples; ++i)
+    {
+        const float sample = leftData[i];
+        leftPeakValue = juce::jmax(leftPeakValue, std::abs(sample));
+        leftRmsSum += sample * sample;
+    }
+
+    // Channel 1 if present; otherwise mirror channel 0 to the right readout.
+    float rightPeakValue = leftPeakValue;
+    float rightRmsSum = leftRmsSum;
+
+    if (totalNumInputChannels > 1)
+    {
+        const float* const rightData = buffer.getReadPointer(1);
+
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float sample = rightData[i];
+            rightPeakValue = juce::jmax(rightPeakValue, std::abs(sample));
+            rightRmsSum += sample * sample;
+        }
+    }
+
+    // Publish results with relaxed ordering: GUI polls these atomics via juce::Timer.
+    leftPeak.store(leftPeakValue, std::memory_order_relaxed);
+    rightPeak.store(rightPeakValue, std::memory_order_relaxed);
+    leftRms.store(std::sqrt(leftRmsSum / static_cast<float>(numSamples)), std::memory_order_relaxed);
+    rightRms.store(std::sqrt(rightRmsSum / static_cast<float>(numSamples)), std::memory_order_relaxed);
 }
