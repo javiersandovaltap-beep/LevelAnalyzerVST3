@@ -201,7 +201,7 @@ void LevelAnalyzerAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     }
 
     // Linear Peak (std::abs) and RMS (sqrt of mean square) for channel 0.
-    // Iterate strictly up to buffer.getNumSamples() — never assume a fixed
+    // Iterate strictly up to buffer.getNumSamples() â€” never assume a fixed
     // block size (FL Studio 24 variable buffer). Read-only access: no write
     // pointers, no heap allocations, no locks, no I/O in this callback.
     const float* const leftData = buffer.getReadPointer(0);
@@ -221,6 +221,8 @@ void LevelAnalyzerAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
 
     if (totalNumInputChannels > 1)
     {
+        rightPeakValue = 0.0f;
+        rightRmsSum = 0.0f;
         const float* const rightData = buffer.getReadPointer(1);
 
         for (int i = 0; i < numSamples; ++i)

@@ -5,7 +5,7 @@ Goal: Build, numerically validate, and package a real-time Peak/RMS VST3 Audio L
 ## Month 1 (Dec 2026): CMake Pipeline, FL Studio 24 & Peak/RMS Engine
 - Week 1 (Dec 1-7): CMake >= 3.22 setup (VST3 + Standalone), CLAUDE.md governance, pass-through skeleton verified in FL Studio 24.
 - Week 2 (Dec 8-14): Real-time Peak and RMS calculation per block in processBlock(), supporting variable buffer sizes (FL Studio 24).
-- Week 3 (Dec 15-21): Deterministic Python/NumPy reference signal generator in scripts/ + C++ unit tests via ctest (tolerance < 1e-6).
+- Week 3 (Dec 15-21): [Done] Deterministic Python/NumPy reference signal generator in scripts/ + C++ unit tests via ctest (tolerance < 1e-6).
 - Week 4 (Dec 22-28): Refactor DSP logic into dedicated RAII class (std::unique_ptr) and resolve all juce_recommended_warning_flags.
 
 ## Month 2 (Jan 2027): DSP Conditioning & GUI

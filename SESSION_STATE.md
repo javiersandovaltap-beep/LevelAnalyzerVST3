@@ -1,15 +1,17 @@
 # SESSION_STATE.md
 
 ## Current Status
-- Active Phase: Month 1 - Week 1 (Completed)
-- Last Verified Milestone: Skeleton VST3 and Standalone compiled with MSVC 2022 + Ninja; loaded in FL Studio 24 Mixer slot and passed clean audio.
-- Next Objective: Week 2 - Implement real-time Peak and RMS calculation in a dedicated DSP module with lock-free atomic readouts.
+- Active Phase: Month 1 - Week 3 (Completed)
+- Last Verified Milestone: Deterministic Python/NumPy reference generator (scripts/validate_peak_rms.py) and C++ CTest unit test suite (tests/test_peak_rms.cpp -> PeakRmsValidation) built in RelWithDebInfo with zero warnings and passed 100% (max error 8.34e-7 < 1e-6). Fixed independent right-channel Peak/RMS accumulation in stereo mode.
+- Next Objective: Week 4 - Refactor DSP Peak/RMS logic into a dedicated RAII class (std::unique_ptr) and verify zero warnings across all targets.
 
 ## Verified Artifacts
-- src/PluginProcessor.h & src/PluginProcessor.cpp: Clean pass-through with juce::ScopedNoDenormals and variable buffer support.
-- src/PluginEditor.h & src/PluginEditor.cpp: 400x300 window displaying "LevelAnalyzer v0.1".
-- CMakeLists.txt: CMake 3.31.6, C++20, JUCE 9.0.6, VST3 + Standalone targets.
+- src/PluginProcessor.h & src/PluginProcessor.cpp: Independent L/R linear Peak and RMS detector per block (mono mirrors L to R), lock-free std::atomic<float> readouts (memory_order_relaxed), ScopedNoDenormals, variable buffer support up to buffer.getNumSamples().
+- scripts/validate_peak_rms.py: Deterministic float32 reference generator at 48 kHz for 7 test cases (T1-T7).
+- tests/test_peak_rms.cpp: Automated C++ validation suite integrated via CMake enable_testing() / add_test() (tolerance < 1e-6).
+- CMakeLists.txt: CMake 3.31.6, C++20, JUCE 9.0.6, VST3 + Standalone + LevelAnalyzerTests targets.
+- C:/Users/HP/VST3_Dev/LevelAnalyzer.vst3: Built in RelWithDebInfo with moduleinfo.json.
 
 ## Pending Technical Debt
-- Add C++ unit test target in tests/ wired to ctest (scheduled for Week 3).
-- Automate VST3 sync to C:/Program Files/Common Files/VST3 if FL Studio 24 ignores secondary search paths.
+- Refactor DSP engine out of PluginProcessor into an encapsulated RAII class (scheduled for Week 4).
+- Add defensive juce::jmin(totalNumInputChannels, buffer.getNumChannels()) guard during Week 4 DSP refactor.

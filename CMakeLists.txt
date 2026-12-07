@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
 project(LevelAnalyzerVST3 VERSION 0.1.0)
 
+enable_testing()
+
 set(JUCE_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(JUCE_BUILD_EXTRAS OFF CACHE BOOL "" FORCE)
 add_subdirectory(C:/SDKs/JUCE JUCE)
@@ -41,3 +43,8 @@ target_link_libraries(LevelAnalyzerVST3
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+add_executable(LevelAnalyzerTests tests/test_peak_rms.cpp)
+target_compile_features(LevelAnalyzerTests PRIVATE cxx_std_20)
+target_link_libraries(LevelAnalyzerTests PRIVATE LevelAnalyzerVST3 juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+add_test(NAME PeakRmsValidation COMMAND LevelAnalyzerTests)
