@@ -25,6 +25,8 @@ juce_add_plugin(LevelAnalyzerVST3
 target_sources(LevelAnalyzerVST3 PRIVATE
     src/PluginProcessor.cpp
     src/PluginProcessor.h
+    src/PeakRmsDetector.cpp
+    src/PeakRmsDetector.h
     src/PluginEditor.cpp
     src/PluginEditor.h)
 

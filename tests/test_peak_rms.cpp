@@ -35,9 +35,9 @@ struct Case
 };
 
 // Expected values computed with scripts/validate_peak_rms.py (float32).
-// NOTE: for stereo input the processor reports the right readout as the
-// peak across both channels and the RMS of the combined channel power,
-// see src/PluginProcessor.cpp processBlock().
+// NOTE: for stereo input the right readout is measured independently from
+// channel 1; for mono input channel 0 is mirrored to the right readout.
+// See PeakRmsDetector::process() in src/PeakRmsDetector.cpp.
 constexpr Case kCases[] = {
     { "T1", 1, 480,  0.5f, 1000.0f, 0.0f, 0.0f, false, false,  0.5f,             0.35355339f,  0.5f,             0.35355339f }, // sine A=0.5 @ 1000 Hz (10 exact cycles)
     { "T2", 1, 512,  0.0f,   0.0f,  0.0f, 0.0f, false, false,  0.0f,             0.0f,         0.0f,             0.0f         }, // silence

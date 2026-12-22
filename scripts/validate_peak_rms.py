@@ -3,11 +3,10 @@
 
 Computes expected Peak (max |x|) and RMS (sqrt(mean(x^2))) values in
 float32 for 7 deterministic cases at 48000 Hz. The arithmetic mirrors
-LevelAnalyzerAudioProcessor::processBlock() exactly: sequential float32
-summation of squared samples, peak as the running max of |sample|, and,
-for stereo input, the right readout is the peak across both channels and
-the RMS of the combined channel power (sum of squares of both channels /
-N), matching src/PluginProcessor.cpp.
+PeakRmsDetector::process() exactly: sequential float32 summation of
+squared samples, peak as the running max of |sample|, independent
+left/right measurement for stereo input, and left-to-right mirroring
+for mono input, matching src/PeakRmsDetector.cpp.
 
 Usage:
     python scripts/validate_peak_rms.py
@@ -111,9 +110,9 @@ def main():
         print(f"{row[0]:<5} {row[1]:<52} {row[2]:>2} {row[3]:>4} "
               f"{row[4]:>10.6f} {row[5]:>10.6f} {row[6]:>10.6f} {row[7]:>10.6f}")
     print(f"{'-' * len(header)}")
-    print("Expected values match src/PluginProcessor.cpp semantics: for stereo "
-          "input the right channel reports the peak across both channels and "
-          "the RMS of the combined channel power.")
+    print("Expected values match src/PeakRmsDetector.cpp semantics: independent "
+          "left/right Peak/RMS measurement for stereo input, and left-to-right "
+          "mirroring of the readouts for mono input.")
     return 0
 
 

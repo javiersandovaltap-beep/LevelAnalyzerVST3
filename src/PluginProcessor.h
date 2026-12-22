@@ -1,9 +1,10 @@
 #pragma once
 
-#include <atomic>
-#include <cmath>
+#include <memory>
 
 #include <juce_audio_processors/juce_audio_processors.h>
+
+#include "PeakRmsDetector.h"
 
 // Audio processor with real-time linear Peak and RMS detection per block.
 // Level readouts are exposed through lock-free atomics for the GUI thread.
@@ -51,12 +52,7 @@ public:
     float getRightRms() const noexcept;
 
 private:
-    double sampleRate = 0.0;
-
-    std::atomic<float> leftPeak{ 0.0f };
-    std::atomic<float> rightPeak{ 0.0f };
-    std::atomic<float> leftRms{ 0.0f };
-    std::atomic<float> rightRms{ 0.0f };
+    std::unique_ptr<PeakRmsDetector> peakRmsDetector;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LevelAnalyzerAudioProcessor)
 };
