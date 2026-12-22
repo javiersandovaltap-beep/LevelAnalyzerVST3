@@ -30,3 +30,7 @@ __pycache__/
 *.log
 
 .claude/settings.local.json
+
+# Personal governance docs (local only)
+ROADMAP.md
+SESSION_STATE.md
