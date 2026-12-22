@@ -43,7 +43,9 @@ Before proposing any fix or implementation:
 1. **JUCE 9 Headers:** `<JUCE_HEADER.h>` does not exist unless generated. Use explicit module headers (`juce_audio_processors/juce_audio_processors.h`, etc.).
 2. **Git Bash Path Mangling:** When calling `cmd.exe` from Git Bash, escape switches as `//c` and quote paths with spaces.
 3. **FL Studio 24 VST3 Detection:** FL Studio 24 may require the `.vst3` bundle inside `C:/Program Files/Common Files/VST3/` during initial plugin discovery.
-4. **ASCII-Only Markdown:** Keep tracked `.md` files strictly ASCII to prevent encoding corruption during automated file edits.
+4. **ASCII-Only Markdown:** Keep tracked .md files strictly ASCII to prevent encoding corruption during automated file edits.
+5. **NIM Proxy Build Offloading:** In Claude Code sessions over the NVIDIA NIM proxy, focus on editing files and offload heavy cmake --build / ctest runs to the user's PowerShell to avoid subshell timeouts.
+6. **CTest Target Linking:** Link LevelAnalyzerTests against LevelAnalyzerVST3 plus juce::juce_audio_utils and juce::juce_dsp so JucePlugin_* macros and JUCE headers resolve without recompiling PluginProcessor.cpp.
 
 ## 8. Mandatory Response Format (in Spanish)
 End every implementation or audit response strictly with these 5 sections in Spanish:
