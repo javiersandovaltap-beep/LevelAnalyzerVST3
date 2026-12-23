@@ -1,12 +1,17 @@
 #pragma once
 
+#include <atomic>
 #include <memory>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "BiquadFilter.h"
 #include "PeakRmsDetector.h"
 
 // Audio processor with real-time linear Peak and RMS detection per block.
+// An optional RBJ Butterworth high-pass biquad (20 Hz, Q = 0.7071) conditions
+// the input ahead of the detector when highPassEnabled is true; the default
+// is a linear pass-through so existing PeakRmsValidation behavior is unchanged.
 // Level readouts are exposed through lock-free atomics for the GUI thread.
 class LevelAnalyzerAudioProcessor : public juce::AudioProcessor
 {
@@ -45,6 +50,12 @@ public:
 
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
+    // High-pass conditioning toggle (defaults to false: linear pass-through,
+    // ready for the Week 6 APVTS bypass toggle). Lock-free atomic read/write
+    // with relaxed ordering, consistent with the level readouts.
+    void setHighPassEnabled(bool enabled) noexcept;
+    bool isHighPassEnabled() const noexcept;
+
     // Lock-free level readouts for the GUI thread (polled via juce::Timer).
     float getLeftPeak() const noexcept;
     float getRightPeak() const noexcept;
@@ -52,7 +63,9 @@ public:
     float getRightRms() const noexcept;
 
 private:
+    std::unique_ptr<BiquadFilter> biquadFilter;
     std::unique_ptr<PeakRmsDetector> peakRmsDetector;
+    std::atomic<bool> highPassEnabled{ false };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LevelAnalyzerAudioProcessor)
 };

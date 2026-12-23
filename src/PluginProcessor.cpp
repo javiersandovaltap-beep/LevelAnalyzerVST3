@@ -15,6 +15,7 @@ LevelAnalyzerAudioProcessor::LevelAnalyzerAudioProcessor()
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)
 #endif
     ),
+    biquadFilter(std::make_unique<BiquadFilter>()),
     peakRmsDetector(std::make_unique<PeakRmsDetector>())
 {
 }
@@ -87,11 +88,13 @@ void LevelAnalyzerAudioProcessor::changeProgramName(int index, const juce::Strin
 void LevelAnalyzerAudioProcessor::prepareToPlay(double inSampleRate, int samplesPerBlock)
 {
     juce::ignoreUnused(samplesPerBlock);
+    biquadFilter->prepare(inSampleRate, samplesPerBlock);
     peakRmsDetector->prepare(inSampleRate);
 }
 
 void LevelAnalyzerAudioProcessor::releaseResources()
 {
+    biquadFilter->reset();
     peakRmsDetector->reset();
 }
 
@@ -123,6 +126,16 @@ float LevelAnalyzerAudioProcessor::getLeftRms() const noexcept
 float LevelAnalyzerAudioProcessor::getRightRms() const noexcept
 {
     return peakRmsDetector->getRightRms();
+}
+
+void LevelAnalyzerAudioProcessor::setHighPassEnabled(bool enabled) noexcept
+{
+    highPassEnabled.store(enabled, std::memory_order_relaxed);
+}
+
+bool LevelAnalyzerAudioProcessor::isHighPassEnabled() const noexcept
+{
+    return highPassEnabled.load(std::memory_order_relaxed);
 }
 
 bool LevelAnalyzerAudioProcessor::hasEditor() const
@@ -180,9 +193,24 @@ void LevelAnalyzerAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     for (auto channel = totalNumInputChannels; channel < totalNumOutputChannels; ++channel)
         buffer.clear(channel, 0, numSamples);
 
-    // Delegate Peak/RMS measurement to the lock-free detector. It iterates
-    // strictly up to buffer.getNumSamples() and reports silence on empty
-    // blocks or missing input.
     const int activeInputChannels = juce::jmin(totalNumInputChannels, buffer.getNumChannels());
-    peakRmsDetector->process(buffer, activeInputChannels);
+
+    if (highPassEnabled.load(std::memory_order_relaxed) && numSamples > 0 && activeInputChannels > 0)
+    {
+        // Condition the input through the biquad into a non-allocating stack
+        // view over BiquadFilter's working buffer, clamped to the allocated
+        // capacity, then measure that view instead of the host buffer. The
+        // host buffer remains untouched for pass-through when the toggle is off.
+        const int filteredNumSamples = juce::jmin(numSamples, biquadFilter->getMaxAllocatedSamples());
+        juce::AudioBuffer<float> filteredView(biquadFilter->getWorkingBuffer().getArrayOfWritePointers(),
+                                              activeInputChannels, filteredNumSamples);
+        biquadFilter->process(buffer, filteredView, activeInputChannels);
+        peakRmsDetector->process(filteredView, activeInputChannels);
+    }
+    else
+    {
+        // Linear pass-through: measure the host buffer directly (default path,
+        // keeps existing PeakRmsValidation behavior unchanged).
+        peakRmsDetector->process(buffer, activeInputChannels);
+    }
 }

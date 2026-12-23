@@ -27,6 +27,8 @@ target_sources(LevelAnalyzerVST3 PRIVATE
     src/PluginProcessor.h
     src/PeakRmsDetector.cpp
     src/PeakRmsDetector.h
+    src/BiquadFilter.cpp
+    src/BiquadFilter.h
     src/PluginEditor.cpp
     src/PluginEditor.h)
 
@@ -50,3 +52,8 @@ add_executable(LevelAnalyzerTests tests/test_peak_rms.cpp)
 target_compile_features(LevelAnalyzerTests PRIVATE cxx_std_20)
 target_link_libraries(LevelAnalyzerTests PRIVATE LevelAnalyzerVST3 juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 add_test(NAME PeakRmsValidation COMMAND LevelAnalyzerTests)
+
+add_executable(LevelAnalyzerBiquadTests tests/test_biquad.cpp)
+target_compile_features(LevelAnalyzerBiquadTests PRIVATE cxx_std_20)
+target_link_libraries(LevelAnalyzerBiquadTests PRIVATE LevelAnalyzerVST3 juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+add_test(NAME BiquadValidation COMMAND LevelAnalyzerBiquadTests)
